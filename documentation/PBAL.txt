@@ -1,0 +1,94 @@
+1. PROJECT DEFINITION
+Problem - Need to create more wonderful projects
+Purpose - To learn the logic of grids, how they interact, and just improve my general grid thinking
+End Goal - A tetris game that has high level features
+
+A tetris game with good integration, logic, account managements and all 
+
+2. BRAIN DUMP
+
+The game container is divided into square grids, each grid has an index, and a start and end position for the x and y axis, start position is the top left corner and end position is the bottom right corner and a Boolean property of occupied. this shows if the entirety of the box has been locked in by a shape and it is used to moderate whether a shape can still move towards that direction, and whether a shape can still rotate, since rotation might land on an occupied space. They are also used to check when the game has come to an end, and when a row needs to be cleared
+
+A random shape is picked and is about to spawn
+When a shape is about to spawn, an unoccupied x position is picked for it, then checks if the shape can fit the space available, ie whether an occupied grid is blocking the shape's spawn location, and whether the height and all are accounted for. 
+If yes, then it spawns else another shape is picked
+
+Once it spawns, the shape properties are completed, whether it can move to the right, whether it can move to the left, and whether it can rotate in the directions
+After the shape spawns for the first time, we wait for the time of the game(normal speed or fast speed if the down button is held), then clear the board and redraw the shape 
+if a shape is moveable and person moves the shape in that direction, you have to change the shape properties, clear the board and redraw
+If a shape is rotable, the fallingshape becomes the new one with the coordinates at the start of where the other one stopped and then, recompute the properties
+
+// The context stuff and the draw
+
+
+There are four squares in each shape, we could have each shape store the start of each shape, 
+The animate function would just draw the four shapes given their start positions, 
+
+A game where shapes are falling from the sky, 
+While the shape is in air, you can move left, move right, and hold down to increase speed
+You can also rotate the shape to other forms
+
+The motion, and rotation is restricted if there is a locked shape to the right or left or bottom of the falling shape,
+
+preview of the next shape to fall, timer, and score
+
+score increases if the falling shape completes an entire row of boxes when it falls to the ground, and the row clears
+
+When a row clears, gravity pulls the occupied boxes above the cleared row down until there is no occupied above an unoccupied
+Say Nice When a row clears or all these things that they say
+New High Score when you beat your old high score
+// I think you get bonus points if you clear using gravity
+
+When the shape falls on an already locked shape or on the ground, it gets locked in and you can't move, rotate or do anything anymore
+
+Restart button that starts the game afresh
+Pause button that makes the game stop
+Mute button that makes the game mute
+
+Rotation and speed increase implementation
+
+The React constants and all that
+
+Accounts and data storage
+
+If you start playing and you did not log into an account, you are automatically logged in as guest, 
+The guest does not store progress or all of that, you just play
+
+If you log in as a created account, 
+check if there is saved progress, then you ask if they want to load the saved progress, if yes, then load and show them the things that were in their own before
+if no, they start a new game
+
+When you create a new account, you get logged in immediately
+
+When you log out, and a game is still running, they save progress for you, if no game is running, you continue
+
+If you leave the tab, game gets paused
+
+If you close the tab, game progress gets saved
+
+
+
+// Backend
+
+ACCOUNTS
+- create account with your email, username, password
+- log in to your account with email and password
+- retrieve your username from your account
+GAME DETAILS STORAGE
+- store your score, time, and all the other constants() when you log out during a game
+- get the scores in descendingorder, 
+- get your scores when you login
+LEADERBOARDS
+- rank all the scores in the database from descending order, and put the username and time where due
+
+
+
+3. FEATURE CLASSIFICATION
+
+SKIPPED
+
+4. DEPENDENCY MAPPING
+- UI DEPENDENCY MAPPING
+
+
+5. SKILL GAP ANALYSIS
