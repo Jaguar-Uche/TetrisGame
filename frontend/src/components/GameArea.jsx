@@ -12,7 +12,7 @@ const GameArea = () => {
   const unit = 25;
 
   const {authUser} = useContext(AuthContext)
-  const { nextShape, setNextShape, setFallingShape, nextShapeRef, fallingShapeRef, setScore, volumeRef, gameKey,time, score, highestScore, highestScoreTime, setHighestScore, setHighestScoreTime } = useContext(GameContext);
+  const { nextShape, setNextShape, setFallingShape, nextShapeRef, fallingShapeRef, setScore, volumeRef, gameKey,time, score, highestScore, highestScoreTime, setHighestScore, setHighestScoreTime, setPaused, bgMusicRef } = useContext(GameContext);
 
   const scoreRef = useRef(score);
   const timeRef = useRef(time);
@@ -56,6 +56,9 @@ const GameArea = () => {
       setFallingShape(currentShape);
       generatestart(currentShape);
 
+      // ADD THIS: Pre-calculate flags for the initial spawn position
+      const _ = currentShape.points;
+
       nextShapeRef.current = null;
     }
     // console.log(fallingShapeRef.current)
@@ -95,6 +98,10 @@ const GameArea = () => {
       } 
       // Mutate the ref's shape directly
       currentFallingShape.A[1] += 25;
+
+      // ADD THIS: Trigger the getter immediately after the downward move.
+      // This recalculates all moveability flags for the new Y position!
+      const _ = currentFallingShape.points;
     }, 300);
 
     return intervalId; // <-- CRITICAL: Return the ID so useEffect can clear it
@@ -207,6 +214,10 @@ const GameArea = () => {
       game.running = false;
       game.session = false;
 
+      if (bgMusicRef.current) {
+          bgMusicRef.current.pause();
+      }
+
       // 3. Extract the LATEST values from our synced refs
       const currentScore = scoreRef.current;
       const currentTime = timeRef.current;
@@ -215,19 +226,20 @@ const GameArea = () => {
 
       let isNewHighScore = false;
 
-      // Check if the game 
-      if (currentScore > peakScore || (currentScore === peakScore && currentTime > peakTime)) {
-        isNewHighScore = true;
-        try {
-          await axiosInstance.put(`/userdata/peakdetails/${authUser._id}`, {
-            highestScore: currentScore, 
-            highestScore_time: currentTime
-          });
-          setHighestScore(currentScore)
-          setHighestScoreTime(currentTime)
-          
-        } catch (error) {
-          console.log(error);
+      // ONLY check and update high score if it is a registered user
+      if (authUser && authUser.role !== 'guest') {
+        if (currentScore > peakScore || (currentScore === peakScore && currentTime > peakTime)) {
+          isNewHighScore = true;
+          try {
+            await axiosInstance.put(`/userdata/peakdetails/${authUser._id}`, {
+              highestScore: currentScore, 
+              highestScore_time: currentTime
+            });
+            setHighestScore(currentScore);
+            setHighestScoreTime(currentTime);
+          } catch (error) {
+            console.log("Error updating high score:", error);
+          }
         }
       }
 
@@ -376,42 +388,79 @@ const GameArea = () => {
     const canvas = ref.current;
     const context = canvas.getContext('2d');
 
-    // console.log(authUser);
-    
-    // Start the game loop and keep track of the ID
     const currentInterval = animate(context);
 
     const handleKeyDown = (e) => {
-      // Pull the latest shape from the ref!
+      const key = e.key.toLowerCase();
+
+      // 1. Intercept Pause/Resume (Spacebar) BEFORE the guard clause
+      if (key === ' ') {
+        e.preventDefault(); // Prevents the page from scrolling down
+        if (game.session) {
+          game.running = !game.running;
+          setPaused(prev => !prev)
+        }
+        return; 
+      }
+
+      // Pull the latest shape from the ref
       const currentFallingShape = fallingShapeRef.current;
       
+      // 2. Guard clause: Ignore movement keys if game is paused or no shape exists
       if (!game.running || !currentFallingShape || !game.session) return;
 
       let moved = false;
-      switch (e.key) {
-        case 'ArrowLeft':
+
+      const executeRotation = (rotableFlag, targetShapeProp, incrementProp) => {
+        if (currentFallingShape[rotableFlag]) {
+          const newShape = currentFallingShape[targetShapeProp].clone();
+          newShape.A = [
+            currentFallingShape.A[0] + currentFallingShape[incrementProp][0],
+            currentFallingShape.A[1] + currentFallingShape[incrementProp][1]
+          ];
+          const _ = newShape.points;
+          fallingShapeRef.current = newShape;
+          setFallingShape(newShape);
+          return true;
+        }
+        return false;
+      };
+
+      switch (key) {
+        case 'arrowleft':
           if (currentFallingShape.leftMoveable) {
             if(volumeRef.current){playMoveSound();}
             currentFallingShape.A[0] -= 25; 
             moved = true;
           }
           break;
-        case 'ArrowRight':
+        case 'arrowright':
           if (currentFallingShape.rightMoveable) {
             if(volumeRef.current){playMoveSound();}
             currentFallingShape.A[0] += 25; 
             moved = true;
           }
           break;
-        case 'ArrowDown':
+        case 'arrowdown':
           if (currentFallingShape.downMoveable && currentFallingShape.speedable) {
             currentFallingShape.A[1] += 25; 
             moved = true;
           }
           break;
-        case 'ArrowUp':
-          // currentFallingShape.rotate();
+        case 'arrowup':
           moved = true;
+          break;
+        case 'w':
+          moved = executeRotation('rotable1', 'rotate1', 'increment_rotable1');
+          break;
+        case 's':
+          moved = executeRotation('rotable2', 'rotate2', 'increment_rotable2');
+          break;
+        case 'd':
+          moved = executeRotation('rotable3', 'rotate3', 'increment_rotable3');
+          break;
+        case 'a':
+          moved = executeRotation('rotable4', 'rotate4', 'increment_rotable4');
           break;
         default:
           break;
@@ -419,7 +468,8 @@ const GameArea = () => {
 
       if (moved) {
         refreshBoard(context);
-        const arr = currentFallingShape.points;
+        const activeShape = fallingShapeRef.current;
+        const arr = activeShape.points;
         for (const square of arr) {
           drawBlock(context, ...square);
         }
@@ -431,11 +481,11 @@ const GameArea = () => {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       if (currentInterval) {
-          clearInterval(currentInterval); // Kills the old falling block!
+          clearInterval(currentInterval);
       }
     };
 
-  }, [game.session, gameKey]); 
+  }, [game.session, gameKey]);
 
   return (
     <div className="relative z-70">

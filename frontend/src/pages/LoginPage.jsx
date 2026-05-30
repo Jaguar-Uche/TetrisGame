@@ -37,16 +37,6 @@ const LoginPage = () => {
           // const saveRes = await axiosInstance.get(`/game/save/${result.user._id}`);
           // console.log(result.user)
           const saveRes = await axiosInstance.get(`/userdata/details/${result.user._id}`)
-          const peakDetails = await axiosInstance.get(`/userdata/peakdetails/${result.user._id}`)
-          if(peakDetails.data.success) {
-            console.log(peakDetails.data)
-            console.log("actual peak highscore is "+ peakDetails.data.highestScore)
-            console.log("actual peak time is " + peakDetails.data.highestScore_time)
-            setHighestScore(peakDetails.data.highestScore)
-            setHighestScoreTime(peakDetails.data.highestScore_time)
-            console.log("highest score is " +highestScore)
-            console.log("time to reach highest score is " + highestScoreTime)
-          }
           if (saveRes.data.success && hasSufficientData(saveRes.data.userdata)) { 
             // console.log("Save exists! Pause and show modal.")
             setPendingAuth({ user: result.user, token: result.token });

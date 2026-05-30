@@ -44,7 +44,6 @@ export class Particle {
 export const gameHeight = 500;
 export const gameWidth = 500;
 
-
 const moveSound = new Audio("sounds/move.mp3");
 moveSound.preload = "auto";
 const scatterSound = new Audio("sounds/wind.mp3");
@@ -133,6 +132,19 @@ export function checkBelow(shapeY, shapeheight, ...indices) {
     if (shapeY >= gameHeight - (shapeheight + 25)) return false;
     return !indices.some((index) => index < boxes.length && boxes[index].occupied);
     
+}
+
+// Checks if particular spaces are free, used for rotation
+export function checkEmpty(...indices) {
+    const isEmpty = indices.every(
+        (index) => index >= 0 && index < boxes.length && !boxes[index].occupied
+    );
+    return isEmpty;
+}
+
+// Checks if some indices are on the same row
+export function checkSameRow(...indices) {
+    return new Set(indices.map(index => rowIndex(index))).size === 1;
 }
 
 function checkColumns(col) {

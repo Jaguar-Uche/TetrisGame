@@ -1,15 +1,12 @@
-import React, { useState } from 'react'
+import React, { useContext, useState } from 'react'
 import { game, generateBoxes } from '../utils/functions';
+import { GameContext } from '../../context/GameContext';
 
 const Footer = () => {
-    const [paused, setPaused] = useState(false);
+    const {paused, setPaused, resetGameState} = useContext(GameContext)
 
     const onRestart = () =>{
-        // console.log("You have restarted the game")
-        game.session = true;
-        generateBoxes()
-        game.running = true;
-        
+        resetGameState()
     }
 
     const pauseGame =() => {
