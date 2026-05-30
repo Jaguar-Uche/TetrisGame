@@ -50,49 +50,45 @@ export const GameProvider = ({ children }) => {
     }, []);
 
     useEffect(() => {
-        const music = bgMusicRef.current;
-        if (!music) return;
+    const music = bgMusicRef.current;
+    if (!music) return;
 
-        // Create a function we can call both immediately, and later if needed
-        const attemptPlay = () => {
-            if (volume && !paused && game.running) {
-                const playPromise = music.play();
-                
-                if (playPromise !== undefined) {
-                    playPromise.catch(err => {
-                        console.log("Autoplay prevented. Waiting for first interaction...");
-                        
-                        // If blocked, set up one-time event listeners for the user's first action
-                        const unlockAudio = () => {
-                            // Remove the listeners immediately so they only fire once
-                            document.removeEventListener('click', unlockAudio);
-                            document.removeEventListener('keydown', unlockAudio);
-                            
-                            // Check the state again just in case they paused BEFORE interacting
-                            if (volume && !paused && game.running) {
-                                music.play().catch(e => console.log("Still blocked:", e));
-                            }
-                        };
+    // 1. Define unlockAudio at the effect level so the cleanup block can see it
+    const unlockAudio = () => {
+        document.removeEventListener('click', unlockAudio);
+        document.removeEventListener('keydown', unlockAudio);
+        
+        if (volume && !paused && game.running) {
+            music.play().catch(e => console.log("Still blocked:", e));
+        }
+    };
 
-                        document.addEventListener('click', unlockAudio);
-                        document.addEventListener('keydown', unlockAudio);
-                    });
-                }
-            } else {
-                music.pause();
+    const attemptPlay = () => {
+        if (volume && !paused && game.running) {
+            const playPromise = music.play();
+            
+            if (playPromise !== undefined) {
+                playPromise.catch(err => {
+                    console.log("Autoplay prevented. Waiting for first interaction...");
+                    
+                    // 2. Attach the listener
+                    document.addEventListener('click', unlockAudio);
+                    document.addEventListener('keydown', unlockAudio);
+                });
             }
-        };
+        } else {
+            music.pause();
+        }
+    };
 
-        attemptPlay();
+    attemptPlay();
 
-        // We DO NOT return music.pause() here in the cleanup.
-        // If we did, the music would pause every time the GameKey changed, causing a stutter!
-        return () => {
-            // We only want to clean up the event listeners if the component unmounts before they fire
-            document.removeEventListener('click', attemptPlay);
-            document.removeEventListener('keydown', attemptPlay);
-        };
-    }, [volume, paused, gameKey, authUser]);
+    return () => {
+        // 3. Now we are removing the ACTUAL listener we attached!
+        document.removeEventListener('click', unlockAudio);
+        document.removeEventListener('keydown', unlockAudio);
+    };
+}, [volume, paused, gameKey, authUser]);
 
     // Functions 
     const getRanking = useCallback(async () => {
@@ -281,36 +277,52 @@ export const GameProvider = ({ children }) => {
 
     // 5. HANDLE TAB CLOSE / WINDOW CLOSE / PAGE REFRESH
     useEffect(() => {
-        const handleBeforeUnload = (e) => {
-            if (authUser && authUser.role !== 'guest' && game.session) {
-                const payload = {
-                    score: scoreRef.current,
-                    time: timeRef.current,
-                    fallingShape: fallingShapeRef.current,
-                    nextShape: nextShapeRef.current,
-                    boxes: boxes
-                };
+    const handleBeforeUnload = (e) => {
+        if (authUser && authUser.role !== 'guest' && game.session) {
+            
+            // 1. Safely extract ONLY the name and A position for the backend
+            const currentFalling = fallingShapeRef.current;
+            const currentNext = nextShapeRef.current;
 
-                const token = localStorage.getItem('token');
-                
-                // We MUST use raw fetch with `keepalive: true` here. 
-                // Axios will get canceled by the browser closing, but this forces the browser
-                // to finish sending the data in the background!
-                fetch(`${import.meta.env.VITE_BACKEND_URL}/userdata/details/${authUser._id}`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'token': token
-                    },
-                    body: JSON.stringify(payload),
-                    keepalive: true 
-                });
-            }
-        };
+            const simplifiedFallingShape = currentFalling ? {
+                name: currentFalling.name,
+                A: currentFalling.A
+            } : null;
 
-        window.addEventListener('beforeunload', handleBeforeUnload);
-        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-    }, [authUser]);
+            const simplifiedNextShape = currentNext ? {
+                name: currentNext.name,
+                A: currentNext.A
+            } : null;
+
+            // 2. Build the payload with the stripped-down shapes
+            const payload = {
+                score: scoreRef.current,
+                time: timeRef.current,
+                fallingShape: simplifiedFallingShape,
+                nextShape: simplifiedNextShape,
+                boxes: boxes
+            };
+
+            const token = localStorage.getItem('token');
+            
+            // We MUST use raw fetch with `keepalive: true` here. 
+            // Axios will get canceled by the browser closing, but this forces the browser
+            // to finish sending the data in the background!
+            fetch(`${import.meta.env.VITE_BACKEND_URL}/userdata/details/${authUser._id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'token': token
+                },
+                body: JSON.stringify(payload),
+                keepalive: true 
+            });
+        }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+}, [authUser]);
 
 return (
     <GameContext.Provider value={value}>
