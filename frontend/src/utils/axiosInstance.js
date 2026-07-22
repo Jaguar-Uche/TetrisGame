@@ -1,6 +1,7 @@
 // src/utils/axiosInstance.js
 import axios from 'axios';
 
+// Setting the base URL OF axios
 const axiosInstance = axios.create({
     baseURL: import.meta.env.VITE_BACKEND_URL,
 });

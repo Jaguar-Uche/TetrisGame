@@ -33,12 +33,8 @@ const LoginPage = () => {
     
       if (result && result.success) {
         try {
-          // IMPORTANT: Update this URL to match your backend's actual save-check route
-          // const saveRes = await axiosInstance.get(`/game/save/${result.user._id}`);
-          // console.log(result.user)
           const saveRes = await axiosInstance.get(`/userdata/details/${result.user._id}`)
           if (saveRes.data.success && hasSufficientData(saveRes.data.userdata)) { 
-            // console.log("Save exists! Pause and show modal.")
             setPendingAuth({ user: result.user, token: result.token });
             setSavedData(saveRes.data.userdata);
             setShowModal(true); 

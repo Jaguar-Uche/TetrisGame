@@ -11,9 +11,9 @@ export const AuthProvider = ({children}) => {
     const [loading, setLoading] = useState(true);
 
     const checkAuth = async () => {
-        // Define the offline guest fallback using the exact data from your DB
+        // Offline guest
         const offlineGuestFallback = {
-            _id: "6a08dae02b00723222490b9d", // Stripped the $oid wrapper for frontend use
+            _id: "6a08dae02b00723222490b9d",
             username: "Guest",
             email: "guest@jaguar-uche.com",
             role: "guest",
@@ -23,58 +23,61 @@ export const AuthProvider = ({children}) => {
         };
 
         try {
+            // Set Loading to true, so the UI pauses
             setLoading(true);
-            
+            // Try to fetch data from the backend, to see whether a user is active
             const { data } = await axiosInstance.get("/user/status");
             
+            // If data.success ie, it was successful
             if (data.success) {
+                // Update the authUser with the data got from backend
                 setAuthUser(data.user);
+                // Set the token to the data from backend
                 setToken(data.token);
+                // Update the localstorage to house the token
                 localStorage.setItem("token", data.token);
             } else {
                 // Token is likely invalid or expired
+
+                // Set the authUser to the offline version of guest
                 setAuthUser(offlineGuestFallback);
+                // Set token to null, since it is not an authenticated login
                 setToken(null);
+                // Remove the token from localStorage since data was most likely not successful ie user not found or stn
                 localStorage.removeItem("token"); 
             }
         } catch (error) {
             console.warn("Network error or backend down. Falling back to offline guest mode.");
-            
             // Set the user to guest so they can play
             setAuthUser(offlineGuestFallback);
-            
             // Clear the token in state so the app knows it's an unauthenticated session right now
             setToken(null);
-            
-            // Note: We deliberately DO NOT call localStorage.removeItem("token") here. 
+            // We deliberately DO NOT call localStorage.removeItem("token") here. 
             // If it's just a temporary network drop, we want their real token waiting for them when they reconnect.
         } finally {
+            // Sync UI back
             setLoading(false);
         }
     };
 
     const login = async (status, credentials)=>{
         try {
-            // setLoading(true);
+            // Fetch data from the backend, status is for login, and signup, since the routes is the same except for status
             const {data } = await axiosInstance.post(`/user/${status}`, credentials)
-        if(data.success){
-            // setAuthUser(data.user);
-            // setToken(data.token);
-            // localStorage.setItem("token", data.token);
-            toast.success(data.message)
-            return {
-                success: true,
-                user: data.user,
-                token : data.token
-            };
-        }
-        else{
-            toast.error(data.message);
-            return { success: false };
-        }
+            if(data.success){
+                // Show the message sent ie login successful
+                toast.success(data.message)
+                // send the data and the token so it can be used to finalize login
+                return { success: true, user: data.user, token : data.token};
+            }
+            else{
+                // Show the error message if there is an error 
+                toast.error(data.message);
+                // Return false so that it can be used in the request here 
+                return { success: false };
+            }
         } catch (error) {
-            const errorMsg =
-            error.response?.data?.message || error.message || "Something went wrong";
+            const errorMsg = error.response?.data?.message || error.message || "Something went wrong";
             toast.error(errorMsg);
             return { success: false, error };
         } 
@@ -82,9 +85,9 @@ export const AuthProvider = ({children}) => {
 
     const finalizeLogin = (user, token) => {
         if (!token) {
-        console.error("finalizeLogin was called without a valid token!");
-        return;
-    }
+            console.error("finalizeLogin was called without a valid token!");
+            return;
+        }
         setAuthUser(user);
         setToken(token);
         localStorage.setItem("token", token);
@@ -95,27 +98,16 @@ export const AuthProvider = ({children}) => {
         setToken(null);
         setAuthUser(null);
         toast.success("Logged Out Successfully");
+        // Call checkAuth so that you get logged in to guest user
         checkAuth();
     }
 
-    const value = {
-    authUser,
-    loading,
-    setLoading,
-    setAuthUser,
-    login,
-    logout,
-    finalizeLogin
-    }
+    const value = {authUser, loading, login, logout, finalizeLogin, setLoading, setAuthUser}
 
     useEffect(()=>{
+        // Run once it is mounted
         checkAuth();
     },[])
 
-    return (
-        <AuthContext.Provider value={value}>
-            {children}
-        </AuthContext.Provider>
-    )
-
+    return (<AuthContext.Provider value={value}>{children}</AuthContext.Provider>)
 }

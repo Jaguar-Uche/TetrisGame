@@ -1,0 +1,108 @@
+1. "user": {
+        "_id": "6a11a0cc1671d9faded29b5f",
+        "username": "mike",
+        "email": "mike@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T12:42:52.447Z",
+        "updatedAt": "2026-05-23T12:42:52.447Z",
+        "__v": 0
+    },
+
+2. "user": {
+        "_id": "6a11a76c68b938a9e0c847e2",
+        "username": "bemz",
+        "email": "bemz@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T13:11:08.665Z",
+        "updatedAt": "2026-05-23T13:11:08.665Z",
+        "__v": 0
+    },
+
+3. "user": {
+        "_id": "6a11a81b68b938a9e0c847e4",
+        "username": "chinedu",
+        "email": "chinedu@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T13:14:03.655Z",
+        "updatedAt": "2026-05-23T13:14:03.655Z",
+        "__v": 0
+    },
+
+4. "user": {
+        "_id": "6a11a91368b938a9e0c847e6",
+        "username": "charles",
+        "email": "charles@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T13:18:11.579Z",
+        "updatedAt": "2026-05-23T13:18:11.579Z",
+        "__v": 0
+    },
+5. "user": {
+        "_id": "6a11a98468b938a9e0c847e8",
+        "username": "franklyn",
+        "email": "franklyn@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T13:20:04.967Z",
+        "updatedAt": "2026-05-23T13:20:04.967Z",
+        "__v": 0
+    },
+
+6. "user": {
+        "_id": "6a11a99568b938a9e0c847ea",
+        "username": "somto",
+        "email": "somto@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T13:20:21.466Z",
+        "updatedAt": "2026-05-23T13:20:21.466Z",
+        "__v": 0
+    },
+
+7. "user": {
+        "_id": "6a11a9a368b938a9e0c847ec",
+        "username": "michael",
+        "email": "michael@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T13:20:35.965Z",
+        "updatedAt": "2026-05-23T13:20:35.965Z",
+        "__v": 0
+    },
+
+8. "user": {
+        "_id": "6a11a9b068b938a9e0c847ee",
+        "username": "othniel",
+        "email": "othniel@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T13:20:48.864Z",
+        "updatedAt": "2026-05-23T13:20:48.864Z",
+        "__v": 0
+    },
+
+9. "user": {
+        "_id": "6a11a9be68b938a9e0c847f0",
+        "username": "alex",
+        "email": "alex@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T13:21:02.165Z",
+        "updatedAt": "2026-05-23T13:21:02.165Z",
+        "__v": 0
+    },
+
+10. "user": {
+        "_id": "6a11a9cc68b938a9e0c847f2",
+        "username": "raymond",
+        "email": "raymond@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T13:21:16.566Z",
+        "updatedAt": "2026-05-23T13:21:16.566Z",
+        "__v": 0
+    },
+
+11. "user": {
+        "_id": "6a11a9d968b938a9e0c847f4",
+        "username": "kachi",
+        "email": "kachi@gmail.com",
+        "role": "user",
+        "createdAt": "2026-05-23T13:21:29.163Z",
+        "updatedAt": "2026-05-23T13:21:29.163Z",
+        "__v": 0
+    },

@@ -15,7 +15,7 @@ export const GameProvider = ({ children }) => {
     const [fallingShape, setFallingShape] = useState(null)
     const [nextShape, setNextShape] = useState(null);
     const [score, setScore] = useState(0);
-    const [time, setTime] = useState(0); // <-- Timer state moved here
+    const [time, setTime] = useState(0); 
     const [volume, setVolume] = useState(true);
     const [highestScore, setHighestScore] = useState(0);
     const [highestScoreTime, setHighestScoreTime] = useState(0);
@@ -33,82 +33,84 @@ export const GameProvider = ({ children }) => {
     const timeRef = useRef(0);
     const prevUserIdRef = useRef(null);
 
+    // Update the refs anytime the states change
     useEffect(() => { scoreRef.current = score; }, [score]);
     useEffect(() => { timeRef.current = time; }, [time]);
 
+    // Plays the background song, for the game to work
     useEffect(() => {
         bgMusicRef.current = new Audio('/sounds/tetris.mp3');
         bgMusicRef.current.loop = true; // Loops the 3-minute song infinitely
         
         return () => {
             // Cleanup to prevent memory leaks if context unmounts
-            if (bgMusicRef.current) {
-                bgMusicRef.current.pause();
-                bgMusicRef.current = null;
-            }
+            if (bgMusicRef.current) {bgMusicRef.current.pause();bgMusicRef.current = null;}
         };
     }, []);
 
     useEffect(() => {
-    const music = bgMusicRef.current;
-    if (!music) return;
+        const music = bgMusicRef.current;
+        if (!music) return;
 
-    // 1. Define unlockAudio at the effect level so the cleanup block can see it
-    const unlockAudio = () => {
-        document.removeEventListener('click', unlockAudio);
-        document.removeEventListener('keydown', unlockAudio);
-        
-        if (volume && !paused && game.running) {
-            music.play().catch(e => console.log("Still blocked:", e));
-        }
-    };
-
-    const attemptPlay = () => {
-        if (volume && !paused && game.running) {
-            const playPromise = music.play();
+        // 1. Define unlockAudio at the effect level so the cleanup block can see it
+        const unlockAudio = () => {
+            // removes the eventlistener, so it doesnt stack up and become plenty
+            document.removeEventListener('click', unlockAudio);
+            document.removeEventListener('keydown', unlockAudio);
             
-            if (playPromise !== undefined) {
-                playPromise.catch(err => {
-                    console.log("Autoplay prevented. Waiting for first interaction...");
-                    
-                    // 2. Attach the listener
-                    document.addEventListener('click', unlockAudio);
-                    document.addEventListener('keydown', unlockAudio);
-                });
+            if (volume && !paused && game.running) {
+                music.play().catch(e => console.log("Still blocked:", e));
             }
-        } else {
-            music.pause();
-        }
-    };
+        };
 
-    attemptPlay();
+        // Tries to play the audio.
+        const attemptPlay = () => {
+            if (volume && !paused && game.running) {
+                const playPromise = music.play();
+                
+                if (playPromise !== undefined) {
+                    playPromise.catch(err => {
+                        console.log("Autoplay prevented. Waiting for first interaction...");
+                        
+                        // 2. Attach the listener
+                        document.addEventListener('click', unlockAudio);
+                        document.addEventListener('keydown', unlockAudio);
+                    });
+                }
+            } else {
+                music.pause();
+            }
+        };
 
-    return () => {
-        // 3. Now we are removing the ACTUAL listener we attached!
-        document.removeEventListener('click', unlockAudio);
-        document.removeEventListener('keydown', unlockAudio);
-    };
-}, [volume, paused, gameKey, authUser]);
+        attemptPlay();
+
+        return () => {
+            // 3. Now we are removing the ACTUAL listener we attached!
+            document.removeEventListener('click', unlockAudio);
+            document.removeEventListener('keydown', unlockAudio);
+        };
+    }, [volume, paused, gameKey, authUser]);
 
     // Functions 
     const getRanking = useCallback(async () => {
         try {
+            // returns the rankings of the users from the backend
             const { data } = await axiosInstance.get("/userdata/ranking");
-            console.log("SUCCESS DATA:", data);
             if(data.success) return data.ranking;
             return [];
         } catch(error) {
-            // Change this to error.response to see the exact message from your backend
             console.error("AXIOS ERROR:", error.response?.data || error.message); 
             return [];
         }
     }, []);
 
     const loadGameState = useCallback((savedData) => {
+        // 
         if (!savedData) return;
-        // 1. Pass the whole object, not just the name string!
+        // sets the fallingshape and the nextshape from the data got from backend
         const loadedFalling = Shape.fromDatabase(savedData.fallingShape);
         const loadedNext = Shape.fromDatabase(savedData.nextShape);
+        // since nextshape does not have coordinates, you set it here
         loadedNext.A =[0,0]
 
         // 2. Update React State
@@ -142,7 +144,7 @@ export const GameProvider = ({ children }) => {
         setTime(0);
         setFallingShape(null);
         setNextShape(null);
-        fallingShapeRef.current = null; // Clear refs here too!
+        fallingShapeRef.current = null; 
         nextShapeRef.current = null;
         generateBoxes(); 
         game.running = true;
@@ -157,7 +159,7 @@ export const GameProvider = ({ children }) => {
     }, []);
 
     const saveGameState = useCallback(() => {
-        // Don't save if it's a guest or if the game hasn't really started
+        // Dont save if its a guest or if the game hasnt really started
         if (!authUser || authUser.role === 'guest') return;
         if (scoreRef.current === 0 && !fallingShapeRef.current) return;
 
@@ -166,7 +168,7 @@ export const GameProvider = ({ children }) => {
             time: timeRef.current,
             fallingShape: fallingShapeRef.current,
             nextShape: nextShapeRef.current,
-            boxes: boxes // imported directly from functions.js!
+            boxes,
         };
 
         axiosInstance.put(`/userdata/details/${authUser._id}`, payload)
@@ -225,34 +227,6 @@ export const GameProvider = ({ children }) => {
     }, []);
 
     
-
-  // The bundle of data accessible to any component
-    const value = {
-        nextShape,
-        fallingShape,
-        gameKey,
-        highestScore,
-        highestScoreTime,
-        paused,
-        setPaused,
-        setHighestScore,
-        setHighestScoreTime,
-        setFallingShape,
-        setNextShape,
-        nextShapeRef,
-        fallingShapeRef,
-        bgMusicRef,
-        score,
-        setScore,
-        time,    // <-- Expose time
-        setTime, 
-        volume, setVolume, volumeRef,
-        getRanking,
-        loadGameState,
-        resetGameState,
-        saveGameState
-    };
-
     useEffect(() => {
         generateBoxes();
         game.running = true;
@@ -323,6 +297,13 @@ export const GameProvider = ({ children }) => {
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
 }, [authUser]);
+
+    // The bundle of data accessible to any component
+    const value={nextShape,fallingShape,gameKey,highestScore,highestScoreTime,paused,score,time,volume,
+                setNextShape,setFallingShape,setGameKey,setHighestScore,setHighestScoreTime,setPaused,setScore,setTime,setVolume,
+                nextShapeRef,fallingShapeRef,bgMusicRef,volumeRef,
+                getRanking,loadGameState,resetGameState,saveGameState
+    };
 
 return (
     <GameContext.Provider value={value}>

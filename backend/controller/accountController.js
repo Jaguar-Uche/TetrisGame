@@ -77,7 +77,7 @@ export const login = async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid password" });
         }
 
-        // Remove the password hash before sending the user object to the frontend
+        // Remove the password before sending the user object to the frontend
         const userObj = user.toObject();
         delete userObj.password;
 
